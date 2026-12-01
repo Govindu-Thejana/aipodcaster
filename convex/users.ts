@@ -14,7 +14,14 @@ export const getUserById = query({
             throw new ConvexError("User not found");
         }
 
-        return user;
+        // Public query: return only public profile fields (never email).
+        return {
+            _id: user._id,
+            _creationTime: user._creationTime,
+            clerkId: user.clerkId,
+            name: user.name,
+            imageUrl: user.imageUrl,
+        };
     },
 });
 
@@ -33,8 +40,13 @@ export const getTopUserByPodcastCount = query({
 
                 const sortedPodcasts = podcasts.sort((a, b) => b.views - a.views);
 
+                // Public query: return only public profile fields (never email).
                 return {
-                    ...u,
+                    _id: u._id,
+                    _creationTime: u._creationTime,
+                    clerkId: u.clerkId,
+                    name: u.name,
+                    imageUrl: u.imageUrl,
                     totalPodcasts: podcasts.length,
                     podcast: sortedPodcasts.map((p) => ({
                         podcastTitle: p.podcastTitle,

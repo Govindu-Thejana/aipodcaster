@@ -21,6 +21,10 @@ const nextConfig = {
             },
             {
                 protocol: 'https',
+                hostname: 'colorful-fennec-397.convex.cloud'
+            },
+            {
+                protocol: 'https',
                 hostname: 'open-ai-text-to-speech1.p.rapidapi.com'
             },
             {

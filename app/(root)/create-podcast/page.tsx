@@ -76,7 +76,7 @@ const CreatePodcast = () => {
   async function onSubmit(data: z.infer<typeof formSchema>) {
     try {
       setIsSubmitting(true);
-      if (!audioUrl || !imageUrl || !voiceType) {
+      if (!audioUrl || !imageUrl || !audioStorageId || !imageStorageId || !voiceType) {
         // toast({
         //   title: "Please generate audio and image",
         // });
@@ -84,19 +84,16 @@ const CreatePodcast = () => {
         throw new Error("Please generate audio and image");
       }
 
-      const podcast = await createPodcast({
+      // Audio/image URLs and the initial view count are set on the server.
+      await createPodcast({
         podcastTitle: data.podcastTitle,
         podcastDescription: data.podcastDescription,
-        audioUrl,
-        imageUrl,
         voiceType,
         imagePrompt,
         voicePrompt,
-        views: 0,
         audioDuration,
-        audioStorageId: audioStorageId!,
-        imageStorageId: imageStorageId!,
-        creationTime:Date.now()
+        audioStorageId,
+        imageStorageId,
       });
       toast({ title: "Podcast created" });
       setIsSubmitting(false);
@@ -200,6 +197,7 @@ const CreatePodcast = () => {
           </div>
           <div className="flex flex-col pt-10">
             <GeneratePodcast
+              audioStorageId={audioStorageId}
               setAudioStorageId={setAudioStorageId}
               setAudio={setAudioUrl}
               voiceType={voiceType!}
@@ -211,6 +209,7 @@ const CreatePodcast = () => {
 
             <GenerateThumbnail
               setImage={setImageUrl}
+              imageStorageId={imageStorageId}
               setImageStorageId={setImageStorageId}
               image={imageUrl}
               imagePrompt={imagePrompt}

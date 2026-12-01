@@ -9,12 +9,19 @@ import { Input } from "./ui/input";
 import Image from "next/image";
 import { useToast } from "./ui/use-toast";
 import { useAction, useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
 import { useUploadFiles } from "@xixixao/uploadstuff/react";
 import { api } from "@/convex/_generated/api";
-import { v4 as uuidv4 } from "uuid";
+import { Id } from "@/convex/_generated/dataModel";
+import {
+  normalizeThumbnail,
+  validateImageFile,
+  validateThumbnailForUpload,
+} from "@/lib/image";
 
 const GenerateThumbnail = ({
   setImage,
+  imageStorageId,
   setImageStorageId,
   image,
   imagePrompt,
@@ -26,67 +33,83 @@ const GenerateThumbnail = ({
   const { toast } = useToast();
   const generateUploadUrl = useMutation(api.files.generateUploadUrl);
   const { startUpload } = useUploadFiles(generateUploadUrl);
-  const getImageUrl = useMutation(api.podcasts.getUrl);
+  const confirmImageUpload = useAction(api.files.confirmImageUpload);
   const handleGenerateThumbnail = useAction(api.openai.generateThumbnailAction);
 
-  const handleImage = async (blob: Blob, fileName: string) => {
-    setIsImageLoading(true);
-    setImage("");
+  const showError = (error: unknown, fallback: string) => {
+    console.error(fallback, error);
+    toast({
+      // ConvexError messages are written for users (e.g. "Prompt is too long").
+      title: error instanceof ConvexError ? String(error.data) : fallback,
+      variant: "destructive",
+    });
+  };
 
-    try {
-      const file = new File([blob], fileName, { type: "image/png" });
-
-      const uploaded = await startUpload([file]);
-      const storageId = (uploaded[0].response as any).storageId;
-
-      setImageStorageId(storageId);
-
-      const imageUrl = await getImageUrl({ storageId });
-      setImage(imageUrl!);
-      setIsImageLoading(false);
-      toast({
-        title: "Thumbnail generated successfully",
-      });
-    } catch (error) {
-      console.log(error);
-      toast({
-        title: "Error generating thumbnail in handleImage",
-        variant: "destructive",
-      });
-    }
+  // The previous thumbnail stays visible (and valid) until a new one succeeds;
+  // `replaces` lets the server delete the old one at that point.
+  const setThumbnail = ({ storageId, url }: { storageId: Id<"_storage">; url: string }) => {
+    setImageStorageId(storageId);
+    setImage(url);
   };
 
   const generateImage = async () => {
-    try {
-      const response = await handleGenerateThumbnail({ prompt: imagePrompt });
-      if (!response) {
-        throw new Error("No response data");
-      }
+    setIsImageLoading(true);
 
-      const blob = new Blob([response], { type: "image/png" });
-      handleImage(blob, `thumbnail-${uuidv4()}`);
+    try {
+      // The server generates and stores the image (no client upload).
+      setThumbnail(
+        await handleGenerateThumbnail({
+          prompt: imagePrompt,
+          replaces: imageStorageId ?? undefined,
+        })
+      );
+      toast({ title: "Thumbnail generated successfully" });
     } catch (error) {
-      console.error("Error in generateImage:", error);
-      toast({
-        title: "Error generating thumbnail in generateImage",
-        variant: "destructive",
-      });
+      showError(error, "Error generating thumbnail");
+    } finally {
+      setIsImageLoading(false);
     }
   };
 
   const uploadImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
     e.preventDefault();
 
-    try {
-      const files = e.target.files;
-      if (!files) return;
-      const file = files[0];
-      const blob = await file.arrayBuffer().then((ab) => new Blob([ab]));
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow choosing the same file again after an error
+    if (!file) return; // picker was cancelled
 
-      handleImage(blob, file.name);
+    const invalidFile = validateImageFile(file);
+    if (invalidFile) {
+      toast({ title: invalidFile, variant: "destructive" });
+      return;
+    }
+
+    setIsImageLoading(true);
+
+    try {
+      // Converted to JPEG/PNG if needed (see lib/image.ts), then re-checked.
+      const thumbnail = await normalizeThumbnail(file);
+      const invalidThumbnail = validateThumbnailForUpload(thumbnail);
+      if (invalidThumbnail) {
+        toast({ title: invalidThumbnail, variant: "destructive" });
+        return;
+      }
+
+      const uploaded = await startUpload([thumbnail]);
+      const { storageId } = uploaded[0].response as { storageId: Id<"_storage"> };
+
+      // The server validates the uploaded file and deletes it if it is not allowed.
+      setThumbnail(
+        await confirmImageUpload({
+          storageId,
+          replaces: imageStorageId ?? undefined,
+        })
+      );
+      toast({ title: "Thumbnail uploaded successfully" });
     } catch (error) {
-      console.log(error);
-      toast({ title: "Error uploading image", variant: "destructive" });
+      showError(error, "Error uploading thumbnail");
+    } finally {
+      setIsImageLoading(false);
     }
   };
 
@@ -130,9 +153,10 @@ const GenerateThumbnail = ({
           </div>
           <div className="w-full max-w-[200px]">
             <Button
-              type="submit"
+              type="button"
               className="text-16 bg-[--accent-color] py-4 font-bold text-white-1"
               onClick={generateImage}
+              disabled={isImageLoading}
             >
               {isImageLoading ? (
                 <>
@@ -149,6 +173,7 @@ const GenerateThumbnail = ({
         <div className="image_div" onClick={() => imageRef?.current?.click()}>
           <Input
             type="file"
+            accept="image/*"
             className="hidden"
             ref={imageRef}
             onChange={(e) => uploadImage(e)}

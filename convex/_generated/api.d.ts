@@ -14,11 +14,16 @@ import type {
   FilterApi,
   FunctionReference,
 } from "convex/server";
+import type * as crons from "../crons.js";
 import type * as files from "../files.js";
+import type * as helpers from "../helpers.js";
 import type * as http from "../http.js";
+import type * as id3 from "../id3.js";
+import type * as migrations from "../migrations.js";
 import type * as openai from "../openai.js";
 import type * as podcasts from "../podcasts.js";
 import type * as tasks from "../tasks.js";
+import type * as uploadLimits from "../uploadLimits.js";
 import type * as users from "../users.js";
 
 /**
@@ -30,11 +35,16 @@ import type * as users from "../users.js";
  * ```
  */
 declare const fullApi: ApiFromModules<{
+  crons: typeof crons;
   files: typeof files;
+  helpers: typeof helpers;
   http: typeof http;
+  id3: typeof id3;
+  migrations: typeof migrations;
   openai: typeof openai;
   podcasts: typeof podcasts;
   tasks: typeof tasks;
+  uploadLimits: typeof uploadLimits;
   users: typeof users;
 }>;
 export declare const api: FilterApi<

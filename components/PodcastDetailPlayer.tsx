@@ -1,9 +1,11 @@
 "use client";
 import { useMutation } from "convex/react";
+import { Download } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/convex/_generated/api";
+import { getPodcastDownloadUrl } from "@/lib/download";
 import { useAudio } from "@/providers/AudioProvider";
 import { PodcastDetailPlayerProps } from "@/types";
 
@@ -35,8 +37,6 @@ const PodcastDetailPlayer = ({
   author,
   imageUrl,
   podcastId,
-  imageStorageId,
-  audioStorageId,
   isOwner,
   authorImageUrl,
   authorId,
@@ -47,7 +47,6 @@ const PodcastDetailPlayer = ({
   const { toast } = useToast();
   const [isDeleting, setIsDeleting] = useState(false);
   const deletePodcast = useMutation(api.podcasts.deletePodcast);
-  const [viewCount, setViewCount] = useState(views);
   const updateViews = useMutation(api.podcasts.updatePodcastViews);
   const [showOptions, setShowOptions] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
@@ -55,7 +54,7 @@ const PodcastDetailPlayer = ({
   const handleDelete = async () => {
     setIsDeleting(true);
     try {
-      await deletePodcast({ podcastId, imageStorageId, audioStorageId });
+      await deletePodcast({ podcastId });
       toast({ title: "Podcast deleted successfully" });
       router.push("/");
     } catch (error) {
@@ -68,13 +67,13 @@ const PodcastDetailPlayer = ({
     }
   };
 
+  // Each listener is counted once (server-side). `views` comes from a live Convex
+  // query, so the displayed count updates automatically when it changes.
   const handleViews = async () => {
-    setViewCount((prev) => prev + 1);
     try {
       await updateViews({ podcastId });
     } catch (error) {
       console.error("Error updating views:", error);
-      setViewCount((prev) => prev - 1);
     }
   };
 
@@ -95,6 +94,8 @@ const PodcastDetailPlayer = ({
   };
 
   if (!imageUrl || !authorImageUrl) return <LoaderSpinner />;
+
+  const downloadUrl = getPodcastDownloadUrl(podcastId);
 
   return (
     <div className="mt-6 flex w-full justify-between max-md:justify-center">
@@ -125,19 +126,34 @@ const PodcastDetailPlayer = ({
               <h2 className="text-16 font-normal text-white-3">{author}</h2>
             </figure>
           </article>
-          <Button
-            onClick={handlePlay}
-            className="text-16 w-full max-w-[250px] font-extrabold text-white-1"
-          >
-            <Image
-              src="/icons/Play.svg"
-              width={20}
-              height={20}
-              alt="Play icon"
-            />
-            &nbsp; Play podcast
-          </Button>
-          <p className="text-sm text-white-3">Views: {viewCount}</p>
+          <div className="flex w-full flex-wrap gap-6 max-md:justify-center">
+            <Button
+              onClick={handlePlay}
+              className="text-16 max-w-[250px] font-extrabold text-white-1 px-0"
+            >
+              <Image
+                src="/icons/Play.svg"
+                width={20}
+                height={20}
+                alt="Play icon"
+              />
+              &nbsp; Play podcast
+            </Button>
+            {downloadUrl && (
+              <Button
+                asChild
+                className="text-16 font-extrabold text-white-1 px-0"
+              >
+                {/* The server sends Content-Disposition: attachment, so the
+                    browser saves the file instead of leaving the page. */}
+                <a href={downloadUrl} download>
+                  <Download size={20} aria-hidden="true" />
+                  &nbsp; Download
+                </a>
+              </Button>
+            )}
+          </div>
+          <p className="text-sm text-white-3">Views: {views}</p>
         </div>
       </div>
       {isOwner && (

@@ -14,7 +14,6 @@ export interface EmptyStateProps {
 export interface TopPodcastersProps {
     _id: Id<"users">;
     _creationTime: number;
-    email: string;
     imageUrl: string;
     clerkId: string;
     name: string;
@@ -54,6 +53,7 @@ export interface GeneratePodcastProps {
     voiceType: string;
     setAudio: Dispatch<SetStateAction<string>>;
     audio: string;
+    audioStorageId: Id<"_storage"> | null;
     setAudioStorageId: Dispatch<SetStateAction<Id<"_storage"> | null>>;
     voicePrompt: string;
     setVoicePrompt: Dispatch<SetStateAction<string>>;
@@ -62,6 +62,7 @@ export interface GeneratePodcastProps {
 
 export interface GenerateThumbnailProps {
     setImage: Dispatch<SetStateAction<string>>;
+    imageStorageId: Id<"_storage"> | null;
     setImageStorageId: Dispatch<SetStateAction<Id<"_storage"> | null>>;
     image: string;
     imagePrompt: string;
@@ -87,8 +88,6 @@ export interface PodcastDetailPlayerProps {
     isOwner: boolean;
     imageUrl: string;
     podcastId: Id<"podcasts">;
-    imageStorageId: Id<"_storage">;
-    audioStorageId: Id<"_storage">;
     authorImageUrl: string;
     authorId: string;
     views:number;

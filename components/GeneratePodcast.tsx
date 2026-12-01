@@ -4,55 +4,51 @@ import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
 import { Button } from "./ui/button";
 import { Loader } from "lucide-react";
-import { useAction, useMutation } from "convex/react";
+import { useAction } from "convex/react";
+import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
-import { v4 as uuidv4 } from "uuid";
 import { useToast } from "@/components/ui/use-toast";
-
-import { useUploadFiles } from "@xixixao/uploadstuff/react";
 
 
 const useGeneratePodcast = ({
   setAudio,
   voiceType,
   voicePrompt,
+  audioStorageId,
   setAudioStorageId,
-}: GeneratePodcastProps) => {   
+}: GeneratePodcastProps) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
-  const generateUploadUrl = useMutation(api.files.generateUploadUrl);
-  const { startUpload } = useUploadFiles(generateUploadUrl);
-  const getPodcastAudio = useAction(api.openai.generateAudioAction);  
-  const getAudioUrl = useMutation(api.podcasts.getUrl);
+  const getPodcastAudio = useAction(api.openai.generateAudioAction);
 
   const generatePodcast = async () => {
+    // The previous audio stays (and stays valid) until a new one succeeds.
     setIsGenerating(true);
-    setAudio("");
 
-    if (!voicePrompt) {
+    if (!voiceType) {
       toast({
-        title: "Please provide a voiceType to generate a podcast",
+        title: "Please select an AI voice to generate a podcast",
+      });
+      return setIsGenerating(false);
+    }
+
+    if (!voicePrompt.trim()) {
+      toast({
+        title: "Please provide text to generate a podcast",
       });
       return setIsGenerating(false);
     }
 
     try {
-      const response = await getPodcastAudio({
+      // The server stores the audio and deletes the previous attempt it replaces.
+      const { storageId, url } = await getPodcastAudio({
         voice: voiceType,
         input: voicePrompt,
+        replaces: audioStorageId ?? undefined,
       });
 
-      const blob = new Blob([response], { type: "audio/mpeg" });
-      const fileName = `podcast-${uuidv4()}.mp3`;
-      const file = new File([blob], fileName, { type: "audio/mpeg" });
-
-      const uploaded = await startUpload([file]);
-      const storageId = (uploaded[0].response as any).storageId;
-
       setAudioStorageId(storageId);
-
-      const audioUrl = await getAudioUrl({ storageId });
-      setAudio(audioUrl!);
+      setAudio(url);
       setIsGenerating(false);
       toast({
         title: "Podcast generated successfully",
@@ -61,7 +57,11 @@ const useGeneratePodcast = ({
     } catch (error) {
       console.log("Error in generatePodcast", error);
       toast({
-        title: "Error in generatePodcast",
+        // ConvexError messages are written for users (e.g. "Text is too long").
+        title:
+          error instanceof ConvexError
+            ? String(error.data)
+            : "Error generating podcast",
         variant: "destructive",
       });
       setIsGenerating(false);
@@ -91,9 +91,10 @@ const GeneratePodcast = (props: GeneratePodcastProps) => {
       </div>
       <div className="mt-5 w-full max-w-[200px]">
         <Button
-          type="submit"
+          type="button"
           className="text-16 bg-[--accent-color] py-4 font-bold text-white-1"
           onClick={generatePodcast}
+          disabled={isGenerating}
         >
           {isGenerating ? (
             <>
