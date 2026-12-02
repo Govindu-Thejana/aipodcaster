@@ -53,6 +53,19 @@ const PodcastDetails = ({
         {podcast?.podcastDescription}
       </p>
 
+      {podcast.tags && podcast.tags.length > 0 && (
+        <ul className="flex flex-wrap gap-2 pb-8 max-md:justify-center" aria-label="Tags">
+          {podcast.tags.map((tag) => (
+            <li
+              key={tag}
+              className="text-12 rounded-full bg-black-1 px-3 py-1 font-medium text-white-2"
+            >
+              #{tag}
+            </li>
+          ))}
+        </ul>
+      )}
+
       <div className="flex flex-col gap-8">
         <div className="flex flex-col gap-4">
           <h1 className="text-18 font-bold text-white-1">Transcription</h1>

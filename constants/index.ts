@@ -17,6 +17,11 @@ export const sidebarLinks = [
         label: "Generate",
     },
     {
+        imgURL: "/icons/credits.svg",
+        route: "/credits",
+        label: "Credits",
+    },
+    {
         imgURL: "/icons/profile.svg",
         route: "/profile",
         label: "My Profile",

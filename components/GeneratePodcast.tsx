@@ -1,4 +1,5 @@
 import { GeneratePodcastProps } from "@/types";
+import Link from "next/link";
 import React, { useState } from "react";
 import { Label } from "./ui/label";
 import { Textarea } from "./ui/textarea";
@@ -7,6 +8,8 @@ import { Loader } from "lucide-react";
 import { useAction } from "convex/react";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
+import { AI_CREDIT_COSTS } from "@/convex/aiConfig";
+import { useAiCredits } from "@/lib/useAiCredits";
 import { useToast } from "@/components/ui/use-toast";
 
 
@@ -74,6 +77,8 @@ const useGeneratePodcast = ({
 
 const GeneratePodcast = (props: GeneratePodcastProps) => {
   const { isGenerating, generatePodcast } = useGeneratePodcast(props);
+  const { canAfford } = useAiCredits();
+  const hasCredits = canAfford("audio");
 
   return (
     <div>
@@ -94,7 +99,7 @@ const GeneratePodcast = (props: GeneratePodcastProps) => {
           type="button"
           className="text-16 bg-[--accent-color] py-4 font-bold text-white-1"
           onClick={generatePodcast}
-          disabled={isGenerating}
+          disabled={isGenerating || !hasCredits}
         >
           {isGenerating ? (
             <>
@@ -105,6 +110,18 @@ const GeneratePodcast = (props: GeneratePodcastProps) => {
             "Generate"
           )}
         </Button>
+        <p className="mt-2 text-12 text-gray-1">
+          {hasCredits ? (
+            `Uses ${AI_CREDIT_COSTS.audio} AI credits`
+          ) : (
+            <>
+              You need {AI_CREDIT_COSTS.audio} AI credits.{" "}
+              <Link href="/credits" className="font-semibold text-[--accent-color]">
+                Get more
+              </Link>
+            </>
+          )}
+        </p>
       </div>
       {props.audio && (
         <audio

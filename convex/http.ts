@@ -107,7 +107,34 @@ const downloadPodcast = httpAction(async (ctx, request) => {
   });
 });
 
+// POST /stripe — Stripe webhooks. Verification and processing run in a Node.js
+// action (convex/stripe.ts); errors return 500 so Stripe retries the event.
+const handleStripeWebhook = httpAction(async (ctx, request) => {
+  const signature = request.headers.get("stripe-signature");
+  if (!signature) {
+    return new Response("Missing Stripe signature", { status: 400 });
+  }
+
+  const payload = await request.text();
+  try {
+    const { status }: { status: number } = await ctx.runAction(internal.stripe.handleWebhook, {
+      payload,
+      signature,
+    });
+    return new Response(null, { status });
+  } catch (error) {
+    console.error("Stripe webhook processing failed", error);
+    return new Response("Webhook processing failed", { status: 500 });
+  }
+});
+
 const http = httpRouter();
+
+http.route({
+  path: "/stripe",
+  method: "POST",
+  handler: handleStripeWebhook,
+});
 
 http.route({
   path: "/clerk",

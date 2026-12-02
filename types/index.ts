@@ -42,6 +42,7 @@ export interface PodcastProps {
     voiceType: string;
     audioDuration: number;
     views: number;
+    tags?: string[];
 }
 
 export interface ProfilePodcastProps {

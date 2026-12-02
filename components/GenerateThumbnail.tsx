@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "./ui/button";
 import { cn } from "@/lib/utils";
 import { Label } from "./ui/label";
@@ -7,12 +7,15 @@ import { GenerateThumbnailProps } from "@/types";
 import { Loader } from "lucide-react";
 import { Input } from "./ui/input";
 import Image from "next/image";
+import Link from "next/link";
 import { useToast } from "./ui/use-toast";
 import { useAction, useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import { useUploadFiles } from "@xixixao/uploadstuff/react";
 import { api } from "@/convex/_generated/api";
 import { Id } from "@/convex/_generated/dataModel";
+import { AI_CREDIT_COSTS } from "@/convex/aiConfig";
+import { useAiCredits } from "@/lib/useAiCredits";
 import {
   normalizeThumbnail,
   validateImageFile,
@@ -35,6 +38,13 @@ const GenerateThumbnail = ({
   const { startUpload } = useUploadFiles(generateUploadUrl);
   const confirmImageUpload = useAction(api.files.confirmImageUpload);
   const handleGenerateThumbnail = useAction(api.openai.generateThumbnailAction);
+  const { canAfford } = useAiCredits();
+  const hasCredits = canAfford("thumbnail");
+
+  // When a prompt is filled in (e.g. by the AI script writer), show the AI option.
+  useEffect(() => {
+    if (imagePrompt) setIsAiThumbnail(true);
+  }, [imagePrompt]);
 
   const showError = (error: unknown, fallback: string) => {
     console.error(fallback, error);
@@ -156,7 +166,7 @@ const GenerateThumbnail = ({
               type="button"
               className="text-16 bg-[--accent-color] py-4 font-bold text-white-1"
               onClick={generateImage}
-              disabled={isImageLoading}
+              disabled={isImageLoading || !hasCredits}
             >
               {isImageLoading ? (
                 <>
@@ -167,6 +177,18 @@ const GenerateThumbnail = ({
                 "Generate"
               )}
             </Button>
+            <p className="mt-2 text-12 text-gray-1">
+              {hasCredits ? (
+                `Uses ${AI_CREDIT_COSTS.thumbnail} AI credits`
+              ) : (
+                <>
+                  You need {AI_CREDIT_COSTS.thumbnail} AI credits.{" "}
+                  <Link href="/credits" className="font-semibold text-[--accent-color]">
+                    Get more
+                  </Link>
+                </>
+              )}
+            </p>
           </div>
         </div>
       ) : (

@@ -3,6 +3,7 @@ import { ConvexError, v } from "convex/values";
 import { internalQuery, mutation, query } from "./_generated/server";
 import type { MutationCtx } from "./_generated/server";
 import type { Id } from "./_generated/dataModel";
+import { normalizeTags } from "./aiConfig";
 import { attachPendingFile } from "./files";
 import { requireIdentity } from "./helpers";
 
@@ -40,6 +41,7 @@ export const createPodcast = mutation({
     imagePrompt: v.string(),
     voiceType: v.string(),
     audioDuration: v.number(),
+    tags: v.optional(v.array(v.string())),
   },
   handler: async (ctx, args) => {
     const identity = await requireIdentity(ctx);
@@ -90,6 +92,7 @@ export const createPodcast = mutation({
       voiceType: args.voiceType,
       audioDuration: args.audioDuration,
       views: 0,
+      tags: normalizeTags(args.tags ?? []),
     });
   },
 });

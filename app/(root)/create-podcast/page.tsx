@@ -31,9 +31,14 @@ import { Loader } from "lucide-react";
 import { Id } from "@/convex/_generated/dataModel";
 import { useToast } from "@/components/ui/use-toast";
 import { useMutation } from "convex/react";
+import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
+import { MAX_TAGS, normalizeTags } from "@/convex/aiConfig";
+import type { GeneratedScript } from "@/convex/scriptWriter";
 import { useRouter } from "next/navigation";
 import GenerateThumbnail from "@/components/GenerateThumbnail";
+import AIScriptWriter from "@/components/AIScriptWriter";
+import AiCreditsBadge from "@/components/AiCreditsBadge";
 
 const voiceCategories = ["alloy", "shimmer", "nova", "echo", "fable", "onyx"];
 
@@ -58,6 +63,7 @@ const CreatePodcast = () => {
 
   const [voiceType, setVoiceType] = useState<string | null>(null);
   const [voicePrompt, setVoicePrompt] = useState("");
+  const [tags, setTags] = useState(""); // comma-separated
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -94,6 +100,7 @@ const CreatePodcast = () => {
         audioDuration,
         audioStorageId,
         imageStorageId,
+        tags: normalizeTags(tags.split(",")),
       });
       toast({ title: "Podcast created" });
       setIsSubmitting(false);
@@ -101,16 +108,38 @@ const CreatePodcast = () => {
     } catch (error) {
       console.log(error);
       toast({
-        title: "Please Wait...!",
+        title:
+          error instanceof ConvexError
+            ? String(error.data)
+            : error instanceof Error
+              ? error.message
+              : "Error creating podcast",
         variant: "destructive",
       });
       setIsSubmitting(false);
     }
   }
 
+  // Fills the form with the AI-written script and details (all remain editable).
+  const handleScriptGenerated = (result: GeneratedScript) => {
+    const options = { shouldValidate: true, shouldDirty: true };
+    form.setValue("podcastTitle", result.title, options);
+    form.setValue("podcastDescription", result.description, options);
+    setVoicePrompt(result.script);
+    setImagePrompt(result.thumbnailPrompt);
+    setTags(result.tags.join(", "));
+  };
+
   return (
     <section className="mt-10 flex flex-col">
-      <h1 className="text-20 font-bold text-white-1">Create Podcast</h1>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="text-20 font-bold text-white-1">Create Podcast</h1>
+        <AiCreditsBadge />
+      </div>
+
+      <div className="mt-8">
+        <AIScriptWriter onGenerated={handleScriptGenerated} />
+      </div>
 
       <Form {...form}>
         <form
@@ -194,6 +223,22 @@ const CreatePodcast = () => {
                 </FormItem>
               )}
             />
+
+            <div className="flex flex-col gap-2.5">
+              <Label htmlFor="podcast-tags" className="text-16 font-bold text-white-1">
+                Tags
+              </Label>
+              <Input
+                id="podcast-tags"
+                className="input-class focus-visible:ring-offset-[--accent-color]"
+                placeholder="e.g. technology, ai, future"
+                value={tags}
+                onChange={(e) => setTags(e.target.value)}
+              />
+              <p className="text-12 text-gray-1">
+                Optional. Up to {MAX_TAGS} tags, separated by commas.
+              </p>
+            </div>
           </div>
           <div className="flex flex-col pt-10">
             <GeneratePodcast
