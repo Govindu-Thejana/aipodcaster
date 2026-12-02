@@ -37,7 +37,7 @@ const GenerateThumbnail = ({
   const generateUploadUrl = useMutation(api.files.generateUploadUrl);
   const { startUpload } = useUploadFiles(generateUploadUrl);
   const confirmImageUpload = useAction(api.files.confirmImageUpload);
-  const handleGenerateThumbnail = useAction(api.openai.generateThumbnailAction);
+  const handleGenerateThumbnail = useAction(api.media.generateThumbnailAction);
   const { canAfford } = useAiCredits();
   const hasCredits = canAfford("thumbnail");
 

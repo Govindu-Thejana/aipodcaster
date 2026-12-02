@@ -22,7 +22,7 @@ const useGeneratePodcast = ({
 }: GeneratePodcastProps) => {
   const [isGenerating, setIsGenerating] = useState(false);
   const { toast } = useToast();
-  const getPodcastAudio = useAction(api.openai.generateAudioAction);
+  const getPodcastAudio = useAction(api.media.generateAudioAction);
 
   const generatePodcast = async () => {
     // The previous audio stays (and stays valid) until a new one succeeds.

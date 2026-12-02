@@ -16,6 +16,7 @@ import type {
 } from "convex/server";
 import type * as aiConfig from "../aiConfig.js";
 import type * as aiCredits from "../aiCredits.js";
+import type * as audio from "../audio.js";
 import type * as billing from "../billing.js";
 import type * as billingConfig from "../billingConfig.js";
 import type * as billingEnv from "../billingEnv.js";
@@ -25,8 +26,8 @@ import type * as gemini from "../gemini.js";
 import type * as helpers from "../helpers.js";
 import type * as http from "../http.js";
 import type * as id3 from "../id3.js";
+import type * as media from "../media.js";
 import type * as migrations from "../migrations.js";
-import type * as openai from "../openai.js";
 import type * as podcasts from "../podcasts.js";
 import type * as scriptWriter from "../scriptWriter.js";
 import type * as stripe from "../stripe.js";
@@ -45,6 +46,7 @@ import type * as users from "../users.js";
 declare const fullApi: ApiFromModules<{
   aiConfig: typeof aiConfig;
   aiCredits: typeof aiCredits;
+  audio: typeof audio;
   billing: typeof billing;
   billingConfig: typeof billingConfig;
   billingEnv: typeof billingEnv;
@@ -54,8 +56,8 @@ declare const fullApi: ApiFromModules<{
   helpers: typeof helpers;
   http: typeof http;
   id3: typeof id3;
+  media: typeof media;
   migrations: typeof migrations;
-  openai: typeof openai;
   podcasts: typeof podcasts;
   scriptWriter: typeof scriptWriter;
   stripe: typeof stripe;

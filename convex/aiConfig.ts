@@ -14,8 +14,29 @@ export const AI_CREDIT_COSTS: Record<AiFeature, number> = {
 export const DEFAULT_DAILY_CREDITS_PER_USER = 10;
 
 // Provider input limits.
-export const MAX_TTS_INPUT_LENGTH = 4096; // OpenAI tts-1 input limit (characters)
+export const MAX_TTS_INPUT_LENGTH = 4096; // characters (~4.5 minutes of speech)
 export const MAX_IMAGE_PROMPT_LENGTH = 1000;
+
+// Gemini text-to-speech voices offered in the app (ids are Gemini voice names).
+// Each has a preview sample at /public/voices/<id in lowercase>.mp3.
+export const AI_VOICES = [
+  { id: "Kore", style: "Firm" },
+  { id: "Puck", style: "Upbeat" },
+  { id: "Charon", style: "Informative" },
+  { id: "Aoede", style: "Breezy" },
+  { id: "Fenrir", style: "Excitable" },
+  { id: "Leda", style: "Youthful" },
+  { id: "Sulafat", style: "Warm" },
+  { id: "Achird", style: "Friendly" },
+  { id: "Gacrux", style: "Mature" },
+  { id: "Zephyr", style: "Bright" },
+] as const;
+export type AiVoice = (typeof AI_VOICES)[number]["id"];
+
+export const isAiVoice = (voice: string): voice is AiVoice =>
+  AI_VOICES.some(({ id }) => id === voice);
+
+export const getVoicePreviewUrl = (voice: AiVoice) => `/voices/${voice.toLowerCase()}.mp3`;
 
 // AI script writer options.
 export const MIN_TOPIC_LENGTH = 3;

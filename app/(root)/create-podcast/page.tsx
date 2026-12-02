@@ -33,14 +33,13 @@ import { useToast } from "@/components/ui/use-toast";
 import { useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import { api } from "@/convex/_generated/api";
-import { MAX_TAGS, normalizeTags } from "@/convex/aiConfig";
+import { AI_VOICES, getVoicePreviewUrl, MAX_TAGS, normalizeTags } from "@/convex/aiConfig";
+import type { AiVoice } from "@/convex/aiConfig";
 import type { GeneratedScript } from "@/convex/scriptWriter";
 import { useRouter } from "next/navigation";
 import GenerateThumbnail from "@/components/GenerateThumbnail";
 import AIScriptWriter from "@/components/AIScriptWriter";
 import AiCreditsBadge from "@/components/AiCreditsBadge";
-
-const voiceCategories = ["alloy", "shimmer", "nova", "echo", "fable", "onyx"];
 
 const formSchema = z.object({
   podcastTitle: z.string().min(2),
@@ -61,7 +60,7 @@ const CreatePodcast = () => {
   );
   const [audioDuration, setAudioDuration] = useState(0);
 
-  const [voiceType, setVoiceType] = useState<string | null>(null);
+  const [voiceType, setVoiceType] = useState<AiVoice | null>(null);
   const [voicePrompt, setVoicePrompt] = useState("");
   const [tags, setTags] = useState(""); // comma-separated
 
@@ -172,7 +171,7 @@ const CreatePodcast = () => {
                 Select AI Voice
               </Label>
 
-              <Select onValueChange={(value) => setVoiceType(value)}>
+              <Select onValueChange={(value) => setVoiceType(value as AiVoice)}>
                 <SelectTrigger
                   className={cn(
                     "text-16 w-full border-none bg-black-1 text-gray-1 focus-visible:ring-offset-[--accent-color]"
@@ -184,19 +183,20 @@ const CreatePodcast = () => {
                   />
                 </SelectTrigger>
                 <SelectContent className="text-16 border-none bg-black-1 font-bold text-white-1 focus:ring-[--accent-color]">
-                  {voiceCategories.map((category) => (
+                  {AI_VOICES.map((voice) => (
                     <SelectItem
-                      key={category}
-                      value={category}
-                      className="capitalize focus:bg-[--accent-color]"
+                      key={voice.id}
+                      value={voice.id}
+                      className="focus:bg-[--accent-color]"
                     >
-                      {category}
+                      {voice.id}
+                      <span className="font-normal text-white-3"> · {voice.style}</span>
                     </SelectItem>
                   ))}
                 </SelectContent>
                 {voiceType && (
                   <audio
-                    src={`/${voiceType}.mp3`}
+                    src={getVoicePreviewUrl(voiceType)}
                     autoPlay
                     className="hidden"
                   />

@@ -9,6 +9,7 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@breezystack/lamejs": "1.2.7",
     "@clerk/nextjs": "^5.1.6",
     "@headlessui/react": "^2.1.10",
     "@heroicons/react": "^2.1.5",
