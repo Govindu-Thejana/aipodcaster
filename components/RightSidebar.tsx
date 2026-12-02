@@ -33,12 +33,6 @@ const RightSidebar = () => {
             <h1 className="text-16 truncate font-semibold text-white-1">
               {user?.firstName} {user?.lastName}
             </h1>
-            <Image
-              src="/icons/right-arrow.png"
-              alt="arrow"
-              width={20}
-              height={24}
-            />
           </div>
         </Link>
       </SignedIn>
