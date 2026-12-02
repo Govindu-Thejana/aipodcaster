@@ -39,6 +39,7 @@ const handleClerkWebhook = httpAction(async (ctx, request) => {
         clerkId: event.data.id,
         imageUrl: event.data.image_url,
         email: getPrimaryEmail(event.data),
+        name: getDisplayName(event.data),
       });
       break;
     case "user.deleted":

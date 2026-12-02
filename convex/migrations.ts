@@ -101,3 +101,30 @@ export const importPodcasts = internalMutation({
     return { podcastsImported: podcasts.length, usersCreated };
   },
 });
+
+// Recomputes podcast file URLs from their storage ids. Needed after importing a
+// snapshot into another deployment, where the stored URLs still point at the source.
+export const refreshStorageUrls = internalMutation({
+  args: {},
+  handler: async (ctx) => {
+    let updated = 0;
+    const missing: string[] = [];
+
+    for (const podcast of await ctx.db.query("podcasts").collect()) {
+      const [audioUrl, imageUrl] = await Promise.all([
+        ctx.storage.getUrl(podcast.audioStorageId),
+        ctx.storage.getUrl(podcast.imageStorageId),
+      ]);
+      if (!audioUrl || !imageUrl) {
+        missing.push(podcast._id);
+        continue;
+      }
+      if (audioUrl !== podcast.audioUrl || imageUrl !== podcast.imageUrl) {
+        await ctx.db.patch(podcast._id, { audioUrl, imageUrl });
+        updated++;
+      }
+    }
+
+    return { updated, missing };
+  },
+});

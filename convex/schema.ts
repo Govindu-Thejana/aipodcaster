@@ -93,7 +93,8 @@ export default defineSchema({
         imageUrl: v.string(),
         clerkId: v.string(),
         name: v.string(),
-    }),
+    })
+        .index('by_clerkId', ['clerkId']),
     tasks: defineTable({
         _id: v.string(),
         isCompleted: v.boolean(),

@@ -6,6 +6,7 @@ import type { Id } from "./_generated/dataModel";
 import { normalizeTags } from "./aiConfig";
 import { attachPendingFile } from "./files";
 import { requireIdentity } from "./helpers";
+import { findUserByClerkId } from "./users";
 
 // Loads a podcast and checks that the signed-in user is its author.
 async function getOwnedPodcast(ctx: MutationCtx, podcastId: Id<"podcasts">) {
@@ -48,10 +49,7 @@ export const createPodcast = mutation({
 
     // Match on the Clerk user id (JWT subject) rather than email: it is stable,
     // always present, and is what imported users are keyed on.
-    const user = await ctx.db
-      .query("users")
-      .filter((q) => q.eq(q.field("clerkId"), identity.subject))
-      .first();
+    const user = await findUserByClerkId(ctx, identity.subject);
 
     if (!user) {
       throw new ConvexError("User not found");
